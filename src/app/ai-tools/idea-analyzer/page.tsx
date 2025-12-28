@@ -1,5 +1,5 @@
 import { AppLayout } from "@/components/app-layout";
-import { IdeaAnalyzerForm } from "@/components/ai/idea-analyzer-form";
+import { IdeaAnalyzer } from "@/components/ai/idea-analyzer";
 import { PageHeader } from "@/components/page-header";
 
 export default function IdeaAnalyzerPage() {
@@ -10,7 +10,7 @@ export default function IdeaAnalyzerPage() {
         description="Validate your hackathon idea and get a head start."
       />
       <div className="mt-8">
-        <IdeaAnalyzerForm />
+        <IdeaAnalyzer />
       </div>
     </AppLayout>
   );
