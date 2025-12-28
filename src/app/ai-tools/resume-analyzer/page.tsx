@@ -7,7 +7,7 @@ export default function ResumeAnalyzerPage() {
     <AppLayout>
       <PageHeader
         title="AI Resume Roaster"
-        description="Get honest, AI-powered feedback to make your resume shine."
+        description="Upload your resume for an honest, AI-powered roast to make it shine."
       />
       <div className="mt-8">
         <ResumeAnalyzerForm />
