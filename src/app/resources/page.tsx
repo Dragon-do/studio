@@ -30,8 +30,8 @@ export default function ResourcesPage() {
       />
       <div className="mt-8 grid gap-6 md:grid-cols-2">
         {resources.map((tool) => (
-          <Link href={tool.href} key={tool.title}>
-            <Card className="group flex h-full flex-col justify-between transition-all duration-300 hover:border-primary hover:shadow-lg hover:shadow-primary/20">
+          <Link href={tool.href} key={tool.title} className="block group">
+            <Card className="flex h-full flex-col justify-between transition-all duration-300 hover:border-primary hover:shadow-lg hover:shadow-primary/20">
               <CardHeader>
                 <div className="flex items-center gap-4">
                   <tool.icon className="h-8 w-8 text-primary" />
