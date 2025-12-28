@@ -1,14 +1,15 @@
+
 'use client';
 import Link from 'next/link';
 import { AppLayout } from "@/components/app-layout";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { BookOpen, Lightbulb, ArrowRight } from "lucide-react";
+import { Map, Lightbulb, ArrowRight } from "lucide-react";
 
 const resources = [
   {
     href: "/resources/roadmaps",
-    icon: BookOpen,
+    icon: Map,
     title: "Developer Roadmaps",
     description: "Curated learning paths to guide you from beginner to pro.",
   },
