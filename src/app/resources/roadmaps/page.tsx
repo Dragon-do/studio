@@ -6,13 +6,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { roadmaps } from "@/lib/roadmaps-data";
 import { Map, ArrowRight } from "lucide-react";
+import Link from "next/link";
 
 export default function RoadmapsPage() {
 
   const RoadmapList = ({ roadmaps }: { roadmaps: typeof roadmaps }) => (
     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
       {roadmaps.map((roadmap) => (
-        <a href="#" key={roadmap.title} className="block group">
+        <Link href="#" key={roadmap.title} className="block group">
         <Card className="flex flex-col h-full transition-all duration-300 hover:border-primary hover:shadow-lg hover:shadow-primary/20 hover:-translate-y-1">
           <CardHeader>
             <div className="flex items-start gap-4">
@@ -38,7 +39,7 @@ export default function RoadmapsPage() {
               </p>
           </div>
         </Card>
-        </a>
+        </Link>
       ))}
     </div>
   );

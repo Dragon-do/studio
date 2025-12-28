@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { projectIdeas } from "@/lib/projects-data";
 import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 
 export default function ProjectIdeasPage() {
   const beginnerProjects = projectIdeas.filter(p => p.difficulty === "Beginner");
@@ -15,7 +16,7 @@ export default function ProjectIdeasPage() {
   const ProjectList = ({ projects }: { projects: typeof projectIdeas }) => (
     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
       {projects.map((project) => (
-        <a href="#" key={project.title} className="block group">
+        <Link href="#" key={project.title} className="block group">
         <Card className="flex flex-col h-full transition-all duration-300 hover:border-primary hover:shadow-lg hover:shadow-primary/20 hover:-translate-y-1">
           <CardHeader>
             <CardTitle className="font-headline text-lg">{project.title}</CardTitle>
@@ -35,7 +36,7 @@ export default function ProjectIdeasPage() {
               </p>
           </div>
         </Card>
-        </a>
+        </Link>
       ))}
     </div>
   );
