@@ -11,12 +11,11 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Zap, Lightbulb, Puzzle, Users, Star, BarChart } from "lucide-react";
-import { Progress } from "@/components/ui/progress";
+import { Loader2, Zap, Lightbulb, Puzzle, Users, Star } from "lucide-react";
 
 const formSchema = z.object({
-  ideaText: z.string().min(50, {
-    message: "Please provide a detailed description of at least 50 characters.",
+  ideaText: z.string().min(100, {
+    message: "Please provide a detailed description of at least 100 characters.",
   }),
 });
 
@@ -66,7 +65,7 @@ export function IdeaAnalyzerForm() {
         <CardHeader>
           <CardTitle className="font-headline">Hackathon Idea Analyzer</CardTitle>
           <CardDescription>
-            Paste your problem statement or describe your PPT. Our AI will give you structured feedback.
+            Copy and paste the text from your presentation slides. Our AI will give you structured feedback as if it were analyzing the full PPT.
           </CardDescription>
         </CardHeader>
         <Form {...form}>
@@ -77,11 +76,11 @@ export function IdeaAnalyzerForm() {
                 name="ideaText"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Your Idea</FormLabel>
+                    <FormLabel>Your Presentation / Idea Text</FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="e.g., A platform that connects student developers with non-profits for volunteer projects..."
-                        className="min-h-[200px] resize-y"
+                        placeholder="e.g., Slide 1: Problem - Finding teammates is hard. Slide 2: Solution - A platform that uses AI to match students..."
+                        className="min-h-[300px] resize-y font-mono text-xs"
                         {...field}
                       />
                     </FormControl>
@@ -98,7 +97,7 @@ export function IdeaAnalyzerForm() {
                     Analyzing...
                   </>
                 ) : (
-                  "Analyze Idea"
+                  "Analyze My Idea"
                 )}
               </Button>
             </CardFooter>
