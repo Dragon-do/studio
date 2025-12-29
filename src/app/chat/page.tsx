@@ -7,12 +7,13 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlusCircle, Search } from "lucide-react";
-import { collaborationPosts } from "@/lib/placeholder-data";
+import { collaborationPosts as allCollaborationPosts } from "@/lib/placeholder-data";
 import { CollaborationPostCard } from "@/components/collaboration-post-card";
 import { Input } from "@/components/ui/input";
 
 export default function CollaboratePage() {
   const [activeTab, setActiveTab] = useState("projects");
+  const collaborationPosts = allCollaborationPosts || [];
 
   const projectPosts = collaborationPosts.filter(p => p.category === 'PROJECT');
   const hackathonPosts = collaborationPosts.filter(p => p.category === 'HACKATHON');
