@@ -45,5 +45,42 @@ export const users = [
     },
 ];
 
-// Placeholder hackathons are removed as this will now be populated from Firestore.
-export const hackathons = [];
+// Placeholder hackathons are re-introduced to populate the UI for demonstration.
+export const hackathons = [
+    {
+        "id": "devfolio-innovateindia",
+        "name": "Innovate India 2025",
+        "tagline": "Build the future of India with your code.",
+        "platform": "Devfolio",
+        "registrationLink": "https://devfolio.co",
+        "mode": "Online",
+        "prize": "$10,000+",
+        "category": "India",
+        "country": "India",
+        "imageUrl": "https://picsum.photos/seed/hackathon1/600/400"
+    },
+    {
+        "id": "devfolio-global-ai-challenge",
+        "name": "Global AI Challenge",
+        "tagline": "Compete with the best minds in AI from around the world.",
+        "platform": "Devfolio",
+        "registrationLink": "https://devfolio.co",
+        "mode": "Online",
+        "prize": "$50,000",
+        "category": "Global",
+        "country": "Unknown",
+        "imageUrl": "https://picsum.photos/seed/hackathon2/600/400"
+    },
+    {
+        "id": "devfolio-local-hacks",
+        "name": "Local Hack Day: Bangalore",
+        "tagline": "A fun-filled day of hacking for students in Bangalore.",
+        "platform": "Devfolio",
+        "registrationLink": "https://devfolio.co",
+        "mode": "Offline",
+        "prize": "Swag & Goodies",
+        "category": "Local",
+        "country": "India",
+        "imageUrl": "https://picsum.photos/seed/hackathon3/600/400"
+    }
+];

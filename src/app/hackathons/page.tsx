@@ -16,46 +16,7 @@ import { HackathonCard } from "@/components/hackathon-card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState, useEffect } from "react";
 import { type Hackathon } from "@/lib/types";
-import { collection, getDocs, writeBatch, doc } from "firebase/firestore";
-import { useFirebase } from "@/firebase/provider";
-import { scrapeAndStoreHackathons } from "@/ai/flows/scrape-hackathons";
-
-
-// This is a client-side simulation of the scraping process.
-// In a real application, a server-side cron job would populate Firestore,
-// and this component would just read from Firestore.
-async function runScraperAndPopulateFirestore(db: any) {
-    console.log("Running scraper client-side for demo...");
-    const scrapedHackathons = await scrapeAndStoreHackathons();
-
-    if (!scrapedHackathons || scrapedHackathons.length === 0) {
-        console.log("Scraper returned no hackathons.");
-        return;
-    }
-    
-    // In a real-world scenario, you'd check for existing hackathons
-    // before adding new ones to prevent duplicates.
-    const hackathonsRef = collection(db, "hackathons");
-    const batch = writeBatch(db);
-
-    const existingIds = new Set((await getDocs(hackathonsRef)).docs.map(doc => doc.id));
-
-    let newHackathonsCount = 0;
-    for (const hackathon of scrapedHackathons) {
-        if (!existingIds.has(hackathon.id)) {
-            const docRef = hackathon.id ? doc(hackathonsRef, hackathon.id) : doc(hackathonsRef);
-            batch.set(docRef, { ...hackathon, scrapedAt: new Date() });
-            newHackathonsCount++;
-        }
-    }
-
-    if (newHackathonsCount > 0) {
-      console.log(`Adding ${newHackathonsCount} new hackathons to Firestore...`);
-      await batch.commit();
-    } else {
-      console.log("No new hackathons to add.");
-    }
-}
+import { hackathons as placeholderHackathons } from "@/lib/placeholder-data";
 
 
 export default function HackathonsPage() {
@@ -66,52 +27,37 @@ export default function HackathonsPage() {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const { db } = useFirebase();
-
   useEffect(() => {
     async function fetchHackathons() {
-      if (!db) {
-        console.log("Firestore not available yet.");
-        // We will be re-called once db is available.
-        return;
-      }
       setLoading(true);
       setError(null);
-      
       try {
-        const hackathonsRef = collection(db, "hackathons");
-        let hackathonSnapshot = await getDocs(hackathonsRef);
-
-        // If Firestore is empty, run the scraper to populate it for demo purposes.
-        if (hackathonSnapshot.empty) {
-          console.log("Firestore is empty, attempting to scrape...");
-          await runScraperAndPopulateFirestore(db);
-          hackathonSnapshot = await getDocs(hackathonsRef); // Re-fetch after scraping
-        }
-
-        const hackathonsList = hackathonSnapshot.docs.map(doc => ({ ...doc.data() } as Hackathon));
+        // Using placeholder data for now.
+        // In a real app, this would fetch from Firestore.
+        await new Promise(resolve => setTimeout(resolve, 500)); // Simulate network delay
+        const hackathonsList = placeholderHackathons as Hackathon[];
         
-        // A simple sort to show newest/most relevant first is needed in a real app.
-        // E.g., based on startDate.
         setAllHackathons(hackathonsList);
         setFilteredHackathons(hackathonsList);
 
       } catch (e) {
-        console.error("Error fetching hackathons:", e);
-        setError("Could not fetch hackathons. The backend might be offline or misconfigured.");
+        console.error("Error setting up hackathons:", e);
+        setError("Could not load hackathons.");
       } finally {
         setLoading(false);
       }
     }
     
     fetchHackathons();
-  }, [db]);
+  }, []);
 
   useEffect(() => {
     let currentHackathons = allHackathons;
 
-    if (activeTab !== 'all' && activeTab !== 'global') {
+    if (activeTab === 'india' || activeTab === 'local') {
       currentHackathons = currentHackathons.filter(h => h.category?.toLowerCase() === activeTab);
+    } else if (activeTab === 'global') {
+      currentHackathons = currentHackathons.filter(h => h.category?.toLowerCase() === 'global');
     }
     
     if (searchQuery) {
