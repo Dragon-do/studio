@@ -192,3 +192,121 @@ export const hackathons = [
         "imageUrl": "https://picsum.photos/seed/hackathon12/600/400"
     }
 ];
+
+
+export const collaborationPosts = [
+  {
+    id: "1",
+    category: "HACKATHON",
+    title: "Looking for a Frontend Dev for Global AI Challenge",
+    description: "Our team has a strong backend and AI/ML expert, but we need a React developer to build a polished UI. The idea is a real-time sign language interpreter.",
+    createdBy: "Brenda Smith",
+    college: "State College",
+    skillsRequired: ["React", "TypeScript", "UI/UX"],
+    teamSize: 4,
+    members: [
+      { name: "Brenda Smith", avatar: "profile2" },
+      { name: "Teammate 1", avatar: "profile3" },
+    ],
+    mode: "Remote",
+    status: "Open",
+    createdAt: "2024-07-28T10:00:00Z",
+  },
+  {
+    id: "2",
+    category: "PROJECT",
+    title: "Building a campus-focused event discovery app",
+    description: "Let's build an app to find all college events in one place. Looking for a full-stack team to build an MVP. This could be the next big thing on campus!",
+    createdBy: "Alex Doe",
+    college: "Tech University",
+    skillsRequired: ["Next.js", "Firebase", "Node.js", "Figma"],
+    teamSize: 3,
+    members: [{ name: "Alex Doe", avatar: "profile1" }],
+    mode: "Remote",
+    status: "Open",
+    createdAt: "2024-07-27T14:30:00Z",
+  },
+  {
+    id: "3",
+    category: "HACKATHON",
+    title: "Team for Delhi Hacks - Need a Designer and a Backend Dev",
+    description: "I'm a frontend developer ready to build something cool for Delhi Hacks. The theme is FinTech. I have a basic idea for a micro-investment app.",
+    createdBy: "New User",
+    college: "Commerce College",
+    skillsRequired: ["UI/UX", "Java", "Spring Boot", "Figma"],
+    teamSize: 3,
+    members: [{ name: "New User", avatar: "profile4" }],
+    mode: "Onsite",
+    status: "Open",
+    createdAt: "2024-07-26T18:00:00Z",
+  },
+  {
+    id: "4",
+    category: "PROJECT",
+    title: "Open Source Contributor for a React Component Library",
+    description: "I'm creating a new, accessible component library and need help with documentation, testing, and building new components. Great way to get open source experience.",
+    createdBy: "Chris Lee",
+    college: "Design Institute",
+    skillsRequired: ["React", "Storybook", "Testing"],
+    teamSize: 10,
+    members: [
+        { name: "Chris Lee", avatar: "profile3"},
+        { name: "Alex Doe", avatar: "profile1"},
+    ],
+    mode: "Remote",
+    status: "Open",
+    createdAt: "2024-07-25T09:00:00Z",
+  },
+   {
+    id: "5",
+    category: "HACKATHON",
+    title: "Sustain-a-thon Team - Python/Data Science expert needed",
+    description: "We are a team of 3 looking for one more member with strong data science skills for the Sustain-a-thon. Our idea involves analyzing satellite imagery to track deforestation.",
+    createdBy: "Dana White",
+    college: "Tech University",
+    skillsRequired: ["Python", "TensorFlow", "Pandas"],
+    teamSize: 4,
+    members: [
+      { name: "Dana White", avatar: "profile4" },
+      { name: "Teammate 2", avatar: "profile1" },
+      { name: "Teammate 3", avatar: "profile2" },
+    ],
+    mode: "Remote",
+    status: "Closed",
+    createdAt: "2024-07-24T12:00:00Z",
+  }
+];
+
+export const comments = [
+    {
+        id: "c1",
+        postId: "1",
+        user: { name: "Alex Doe", avatar: "profile1" },
+        text: "This sounds amazing! I'm a React dev with TypeScript experience. Just sent a request to join.",
+        timestamp: "2 hours ago",
+        replies: [
+            {
+                id: "c1-r1",
+                user: { name: "Brenda Smith", avatar: "profile2" },
+                text: "Awesome, Alex! Just saw your profile, looks like a great fit. Accepted!",
+                timestamp: "1 hour ago",
+            }
+        ]
+    },
+    {
+        id: "c2",
+        postId: "1",
+        user: { name: "Chris Lee", avatar: "profile3" },
+        text: "What's the timeline for the UI work? I can help with the design system and component library.",
+        timestamp: "45 minutes ago",
+        replies: []
+    },
+    {
+        id: "c3",
+        postId: "2",
+        user: { name: "Dana White", avatar: "profile4" },
+        text: "Great idea. Have you thought about how you'll handle event authentication from different colleges?",
+        timestamp: "5 hours ago",
+        replies: []
+    }
+]

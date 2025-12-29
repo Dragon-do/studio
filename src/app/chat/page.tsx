@@ -1,26 +1,66 @@
+
+'use client';
+import { useState } from "react";
+import Link from "next/link";
 import { AppLayout } from "@/components/app-layout";
 import { PageHeader } from "@/components/page-header";
-import { Card, CardContent } from "@/components/ui/card";
-import { MessageSquare } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PlusCircle, Search } from "lucide-react";
+import { collaborationPosts } from "@/lib/placeholder-data";
+import { CollaborationPostCard } from "@/components/collaboration-post-card";
+import { Input } from "@/components/ui/input";
 
-export default function ChatPage() {
+export default function CollaboratePage() {
+  const [activeTab, setActiveTab] = useState("projects");
+
+  const projectPosts = collaborationPosts.filter(p => p.category === 'PROJECT');
+  const hackathonPosts = collaborationPosts.filter(p => p.category === 'HACKATHON');
+
   return (
     <AppLayout>
-      <PageHeader
-        title="Collaborate"
-        description="Chat with your team and manage your projects."
-      />
-      <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm mt-8">
-        <div className="flex flex-col items-center gap-2 text-center">
-            <MessageSquare className="h-16 w-16 text-muted-foreground" />
-          <h3 className="text-2xl font-bold tracking-tight font-headline">
-            Coming Soon
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            Real-time chat and project collaboration rooms are being built.
-          </p>
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <PageHeader
+          title="Collaboration Hub"
+          description="Find teammates for your next big project or hackathon."
+        />
+        <div className="flex w-full md:w-auto items-center gap-2">
+            <div className="relative w-full md:w-auto flex-grow">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search posts..."
+                className="w-full md:w-56 lg:w-64 pl-9"
+              />
+            </div>
+            <Button asChild>
+                <Link href="/collaborate/new">
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    New Post
+                </Link>
+            </Button>
         </div>
       </div>
+      
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-6">
+        <TabsList>
+          <TabsTrigger value="projects">Projects</TabsTrigger>
+          <TabsTrigger value="hackathons">Hackathons</TabsTrigger>
+        </TabsList>
+        <TabsContent value="projects" className="mt-6">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {projectPosts.map(post => (
+                    <CollaborationPostCard key={post.id} post={post} />
+                ))}
+            </div>
+        </TabsContent>
+        <TabsContent value="hackathons" className="mt-6">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {hackathonPosts.map(post => (
+                    <CollaborationPostCard key={post.id} post={post} />
+                ))}
+            </div>
+        </TabsContent>
+      </Tabs>
     </AppLayout>
   );
 }
