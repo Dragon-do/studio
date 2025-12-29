@@ -38,7 +38,6 @@ export default function HackathonsPage() {
         const hackathonsList = placeholderHackathons as Hackathon[];
         
         setAllHackathons(hackathonsList);
-        setFilteredHackathons(hackathonsList);
 
       } catch (e) {
         console.error("Error setting up hackathons:", e);
@@ -53,13 +52,17 @@ export default function HackathonsPage() {
 
   useEffect(() => {
     let currentHackathons = allHackathons;
-
-    if (activeTab === 'india' || activeTab === 'local') {
-      currentHackathons = currentHackathons.filter(h => h.category?.toLowerCase() === activeTab);
-    } else if (activeTab === 'global') {
-      currentHackathons = currentHackathons.filter(h => h.category?.toLowerCase() === 'global');
-    }
     
+    // Filter by tab
+    if (activeTab === 'india') {
+      currentHackathons = allHackathons.filter(h => h.category?.toLowerCase() === 'india');
+    } else if (activeTab === 'local') {
+        currentHackathons = allHackathons.filter(h => h.category?.toLowerCase() === 'local');
+    } else if (activeTab === 'global') {
+        currentHackathons = allHackathons.filter(h => h.category?.toLowerCase() === 'global');
+    }
+
+    // Filter by search query
     if (searchQuery) {
         currentHackathons = currentHackathons.filter(h => h.name.toLowerCase().includes(searchQuery.toLowerCase()));
     }
