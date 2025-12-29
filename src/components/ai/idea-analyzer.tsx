@@ -6,8 +6,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useDropzone } from "react-dropzone";
 import {
-  analyzeHackathonIdea,
-  analyzePpt,
   PptAnalysisOutput,
 } from "@/ai/flows/analyze-hackathon-idea";
 
@@ -131,7 +129,15 @@ export function IdeaAnalyzer() {
     setIsLoading(true);
     setAnalysis(null);
     try {
-      const result = await analyzeHackathonIdea(data);
+      const response = await fetch('/api/genkit/analyzeHackathonIdea', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const result = await response.json();
       setAnalysis(result);
     } catch (error) {
       console.error("Error analyzing idea:", error);
@@ -183,11 +189,22 @@ export function IdeaAnalyzer() {
         // and expects a real file path. Since we can't provide one from the
         // browser, this call will use the mock path and trigger the flow's
         // error handling, demonstrating how a real backend failure would be reported.
-        const result = await analyzePpt({ 
+        const requestBody = {
             filePath: "mock/path/to/" + data.file.name, // The backend would get a real path from Storage.
             hackathonTheme: data.hackathonTheme 
+        };
+
+        const response = await fetch('/api/genkit/analyzePpt', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestBody),
         });
 
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const result = await response.json();
         setAnalysis(result);
 
     } catch (error) {

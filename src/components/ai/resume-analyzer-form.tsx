@@ -5,7 +5,7 @@ import { useForm, SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useDropzone } from "react-dropzone";
-import { improveResumeWithAI, analyzeResumeFile, ResumeAnalysisOutput } from "@/ai/flows/improve-resume-with-ai";
+import { ResumeAnalysisOutput } from "@/ai/flows/improve-resume-with-ai";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -76,7 +76,15 @@ export function ResumeAnalyzerForm() {
     setIsLoading(true);
     setAnalysis(null);
     try {
-      const result = await improveResumeWithAI(data);
+      const response = await fetch('/api/genkit/improveResumeWithAI', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      const result = await response.json();
       setAnalysis(result);
     } catch (error) {
       console.error("Error analyzing resume:", error);
@@ -104,23 +112,30 @@ export function ResumeAnalyzerForm() {
         setUploadProgress(prev => (prev ?? 0) < 95 ? (prev ?? 0) + 10 : 95);
       }, 200);
 
-      // Convert file to ArrayBuffer, then to Buffer for the backend flow.
-      // This simulates the process of a server receiving the file data.
       const arrayBuffer = await data.file.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
+      const requestBody = {
+          fileBuffer: buffer,
+          mimeType: data.file.type,
+      }
 
-      // Simulate network/processing time
       await new Promise(resolve => setTimeout(resolve, 2500));
       clearInterval(progressInterval);
       setUploadProgress(100);
 
       toast({ title: "Roast In Progress", description: "The AI is now reviewing your resume." });
-
-      const result = await analyzeResumeFile({
-        fileBuffer: buffer,
-        mimeType: data.file.type,
+      
+      const response = await fetch('/api/genkit/analyzeResumeFile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody),
       });
 
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
       setAnalysis(result);
 
     } catch (error) {
