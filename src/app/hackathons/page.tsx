@@ -16,7 +16,7 @@ import { HackathonCard } from "@/components/hackathon-card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState, useEffect } from "react";
 import { type Hackathon } from "@/ai/flows/scrape-hackathons";
-import { addDoc, collection, getDocs, getFirestore, query, where, writeBatch } from "firebase/firestore";
+import { collection, getDocs, writeBatch, doc } from "firebase/firestore";
 import { useFirebase } from "@/firebase/provider";
 import { scrapeAndStoreHackathons } from "@/ai/flows/scrape-hackathons";
 
@@ -43,7 +43,7 @@ async function runScraperAndPopulateFirestore(db: any) {
     let newHackathonsCount = 0;
     for (const hackathon of scrapedHackathons) {
         if (!existingIds.has(hackathon.id)) {
-            const docRef = hackathon.id ? hackathonsRef.doc(hackathon.id) : hackathonsRef.doc();
+            const docRef = hackathon.id ? doc(hackathonsRef, hackathon.id) : doc(hackathonsRef);
             batch.set(docRef, { ...hackathon, scrapedAt: new Date() });
             newHackathonsCount++;
         }
@@ -72,6 +72,7 @@ export default function HackathonsPage() {
     async function fetchHackathons() {
       if (!db) {
         console.log("Firestore not available yet.");
+        // We will be re-called once db is available.
         return;
       }
       setLoading(true);
@@ -97,7 +98,7 @@ export default function HackathonsPage() {
 
       } catch (e) {
         console.error("Error fetching hackathons:", e);
-        setError("Could not fetch hackathons. The backend might be offline.");
+        setError("Could not fetch hackathons. The backend might be offline or misconfigured.");
       } finally {
         setLoading(false);
       }
@@ -109,7 +110,7 @@ export default function HackathonsPage() {
   useEffect(() => {
     let currentHackathons = allHackathons;
 
-    if (activeTab !== 'all') {
+    if (activeTab !== 'all' && activeTab !== 'global') {
       currentHackathons = currentHackathons.filter(h => h.category?.toLowerCase() === activeTab);
     }
     
