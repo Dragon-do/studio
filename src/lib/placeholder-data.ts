@@ -1,46 +1,3 @@
-export const hackathons = [
-  {
-    id: '1',
-    name: 'HackAI 2024',
-    organizer: 'Tech University',
-    date: 'Dec 15-17, 2024',
-    location: 'Online',
-    prize: '10,000',
-    tags: ['AI', 'Beginner Friendly'],
-    image: 'hackathon1',
-  },
-  {
-    id: '2',
-    name: 'Web3 Wizards',
-    organizer: 'BlockCorp',
-    date: 'Jan 5-7, 2025',
-    location: 'San Francisco, CA',
-    prize: '50,000',
-    tags: ['Blockchain', 'Web3'],
-    image: 'hackathon2',
-  },
-  {
-    id: '3',
-    name: 'CyberSecure Summit',
-    organizer: 'GovShield',
-    date: 'Jan 20-22, 2025',
-    location: 'Online',
-    prize: '25,000',
-    tags: ['Cybersecurity'],
-    image: 'hackathon3',
-  },
-    {
-    id: '4',
-    name: 'Design-a-thon',
-    organizer: 'Creative Labs',
-    date: 'Feb 1-2, 2025',
-    location: 'New York, NY',
-    prize: '5,000',
-    tags: ['Design', 'UI/UX'],
-    image: 'hackathon1',
-  },
-];
-
 export const users = [
     {
         id: '1',
@@ -87,3 +44,6 @@ export const users = [
         avatar: 'profile4'
     },
 ];
+
+// Placeholder hackathons are removed as this will now be populated from Firestore.
+export const hackathons = [];

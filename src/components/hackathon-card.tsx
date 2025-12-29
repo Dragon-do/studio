@@ -2,71 +2,50 @@ import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlaceHolderImages, type ImagePlaceholder } from "@/lib/placeholder-images";
-import { Bookmark, Users, ArrowRight } from "lucide-react";
-
-type Hackathon = {
-  id: string;
-  name: string;
-  organizer: string;
-  date: string;
-  location: string;
-  prize: string;
-  tags: string[];
-  image: string;
-};
+import { Bookmark, Users, ArrowRight, Globe } from "lucide-react";
+import { type Hackathon } from "@/ai/flows/scrape-hackathons";
+import Link from "next/link";
 
 type HackathonCardProps = {
   hackathon: Hackathon;
 };
 
-function getImage(id: string): ImagePlaceholder | undefined {
-  return PlaceHolderImages.find(img => img.id === id);
-}
-
 export function HackathonCard({ hackathon }: HackathonCardProps) {
-  const image = getImage(hackathon.image);
-
   return (
-    <Card className="overflow-hidden transition-all duration-300 hover:shadow-lg hover:shadow-primary/20 hover:-translate-y-1">
+    <Card className="overflow-hidden transition-all duration-300 hover:shadow-lg hover:shadow-primary/20 hover:-translate-y-1 flex flex-col">
       <CardHeader className="p-0">
-        <div className="relative h-40 w-full">
-          {image && (
+        <div className="relative h-40 w-full bg-secondary">
+          {hackathon.imageUrl && (
             <Image
-              src={image.imageUrl}
-              alt={image.description}
+              src={hackathon.imageUrl}
+              alt={hackathon.name}
               fill
               className="object-cover"
-              data-ai-hint={image.imageHint}
             />
           )}
-          <div className="absolute bottom-2 right-2">
-            <Badge className="bg-background/80 text-foreground backdrop-blur-sm">{hackathon.location}</Badge>
+          <div className="absolute top-2 right-2 flex gap-1">
+             <Badge className="bg-background/80 text-foreground backdrop-blur-sm">{hackathon.mode}</Badge>
+          </div>
+           <div className="absolute bottom-2 left-2">
+            <Badge variant="secondary" className="backdrop-blur-sm">{hackathon.platform}</Badge>
           </div>
         </div>
-        <div className="p-4">
-          <CardTitle className="font-headline text-xl mb-1">{hackathon.name}</CardTitle>
-          <p className="text-sm text-muted-foreground">{hackathon.organizer} &bull; {hackathon.date}</p>
+        <div className="p-4 pb-0">
+          <CardTitle className="font-headline text-lg mb-1 leading-tight">{hackathon.name}</CardTitle>
+          <p className="text-sm text-muted-foreground line-clamp-2 h-10">{hackathon.tagline}</p>
         </div>
       </CardHeader>
-      <CardContent className="p-4 pt-0">
-        <div className="flex items-center justify-between mb-4">
-            <p className="text-lg font-bold text-primary">${hackathon.prize}</p>
-            <div className="flex gap-2">
-                {hackathon.tags.map((tag) => (
-                    <Badge key={tag} variant="secondary">{tag}</Badge>
-                ))}
-            </div>
+      <CardContent className="p-4 flex-grow">
+        <div className="flex items-center justify-between text-sm">
+            <p className="font-bold text-primary">{hackathon.prize}</p>
+            <p className="text-muted-foreground">{hackathon.startDate}</p>
         </div>
       </CardContent>
-      <CardFooter className="p-4 pt-0 flex gap-2">
-        <Button variant="outline" size="sm">
-          <Bookmark className="mr-2 h-4 w-4" />
-          Save
-        </Button>
-        <Button size="sm" className="flex-1">
-          Find Team
-          <Users className="ml-2 h-4 w-4" />
+      <CardFooter className="p-4 pt-0">
+        <Button asChild className="w-full">
+          <Link href={hackathon.registrationLink} target="_blank">
+            Register <ArrowRight className="ml-2 h-4 w-4" />
+          </Link>
         </Button>
       </CardFooter>
     </Card>
