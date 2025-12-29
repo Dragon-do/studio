@@ -6,17 +6,50 @@ import { AppLayout } from "@/components/app-layout";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PlusCircle, Search } from "lucide-react";
+import { PlusCircle, Search, ListFilter } from "lucide-react";
 import { collaborationPosts as allCollaborationPosts } from "@/lib/placeholder-data";
 import { CollaborationPostCard } from "@/components/collaboration-post-card";
 import { Input } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+type SortOption = "newest" | "oldest" | "open";
 
 export default function CollaboratePage() {
   const [activeTab, setActiveTab] = useState("projects");
+  const [sortOption, setSortOption] = useState<SortOption>("newest");
   const collaborationPosts = allCollaborationPosts || [];
 
-  const projectPosts = collaborationPosts.filter(p => p.category === 'PROJECT');
-  const hackathonPosts = collaborationPosts.filter(p => p.category === 'HACKATHON');
+  const getSortedAndFilteredPosts = (category: "PROJECT" | "HACKATHON") => {
+    let posts = collaborationPosts.filter(p => p.category === category);
+
+    if (sortOption === "open") {
+      posts = posts.filter(p => p.status === 'Open');
+    }
+
+    return posts.sort((a, b) => {
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      if (sortOption === 'newest') {
+        return dateB - dateA;
+      }
+      if (sortOption === 'oldest') {
+        return dateA - dateB;
+      }
+      return 0; // for 'open' we just filter, default sort is newest
+    });
+  };
+
+  const projectPosts = getSortedAndFilteredPosts('PROJECT');
+  const hackathonPosts = getSortedAndFilteredPosts('HACKATHON');
 
   return (
     <AppLayout>
@@ -43,25 +76,51 @@ export default function CollaboratePage() {
       </div>
       
       <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-6">
-        <TabsList>
-          <TabsTrigger value="projects">Projects</TabsTrigger>
-          <TabsTrigger value="hackathons">Hackathons</TabsTrigger>
-        </TabsList>
+        <div className="flex justify-between items-center">
+            <TabsList>
+            <TabsTrigger value="projects">Projects</TabsTrigger>
+            <TabsTrigger value="hackathons">Hackathons</TabsTrigger>
+            </TabsList>
+
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm" className="h-9 gap-1">
+                        <ListFilter className="h-3.5 w-3.5" />
+                        <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">Sort</span>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuRadioGroup value={sortOption} onValueChange={(value) => setSortOption(value as SortOption)}>
+                        <DropdownMenuRadioItem value="newest">Newest</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="oldest">Oldest</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="open">Open Only</DropdownMenuRadioItem>
+                    </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
+
         <TabsContent value="projects" className="mt-6">
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {projectPosts.map(post => (
-                    <CollaborationPostCard key={post.id} post={post} />
-                ))}
+                {projectPosts.length > 0 ? (
+                    projectPosts.map(post => <CollaborationPostCard key={post.id} post={post} />)
+                ) : (
+                    <p className="text-muted-foreground col-span-3">No project posts found.</p>
+                )}
             </div>
         </TabsContent>
         <TabsContent value="hackathons" className="mt-6">
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {hackathonPosts.map(post => (
-                    <CollaborationPostCard key={post.id} post={post} />
-                ))}
+                {hackathonPosts.length > 0 ? (
+                    hackathonPosts.map(post => <CollaborationPostCard key={post.id} post={post} />)
+                ) : (
+                     <p className="text-muted-foreground col-span-3">No hackathon posts found.</p>
+                )}
             </div>
         </TabsContent>
       </Tabs>
     </AppLayout>
   );
 }
+
