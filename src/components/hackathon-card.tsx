@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Bookmark, Users, ArrowRight, Globe } from "lucide-react";
-import { type Hackathon } from "@/ai/flows/scrape-hackathons";
+import { type Hackathon } from "@/lib/types";
 import Link from "next/link";
 
 type HackathonCardProps = {

@@ -15,7 +15,7 @@ import { ListFilter, Search, Loader2, ServerCrash } from "lucide-react";
 import { HackathonCard } from "@/components/hackathon-card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState, useEffect } from "react";
-import { type Hackathon } from "@/ai/flows/scrape-hackathons";
+import { type Hackathon } from "@/lib/types";
 import { collection, getDocs, writeBatch, doc } from "firebase/firestore";
 import { useFirebase } from "@/firebase/provider";
 import { scrapeAndStoreHackathons } from "@/ai/flows/scrape-hackathons";
