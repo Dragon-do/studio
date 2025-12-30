@@ -41,7 +41,7 @@ export function ResumeAnalyzerForm() {
   const onDrop = (acceptedFiles: File[]) => {
     const file = acceptedFiles[0];
     if (file) {
-      form.setValue("file", file);
+      form.setValue("file", file, { shouldValidate: true });
       form.clearErrors("file");
     } else {
       form.setError("file", { type: "manual", message: "Invalid file. Please upload a PDF or DOCX file."});
@@ -80,7 +80,7 @@ export function ResumeAnalyzerForm() {
     const resumeText = data.resumeText || '';
     const file = data.file;
 
-    if (isTextMode && resumeText.length < 100) {
+    if (isTextMode && resumeText.trim().length < 100) {
         form.setError("resumeText", { message: "Please paste your full resume text of at least 100 characters." });
         setIsLoading(false);
         return;
@@ -102,7 +102,7 @@ export function ResumeAnalyzerForm() {
             requestBody.fileDataUri = fileDataUri;
         }
 
-        const response = await fetch('/api/genkit/improveResumeWithAI', {
+        const response = await fetch('/api/genkit/improveResumeWithAIFlow', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(requestBody),
@@ -171,8 +171,8 @@ export function ResumeAnalyzerForm() {
                                         <FormLabel>Your Resume File</FormLabel>
                                         <FormControl>
                                             <div
-                                            {...getRootProps()}
-                                            className={`flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg cursor-pointer transition-colors ${isDragActive ? 'border-primary bg-primary/10' : 'border-border'} ${fieldState.error ? 'border-destructive' : ''}`}
+                                            {...getRootProps({disabled: activeTab !== 'file-upload'})}
+                                            className={`flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg transition-colors ${activeTab !== 'file-upload' ? 'bg-muted/50 cursor-not-allowed' : 'cursor-pointer'} ${isDragActive ? 'border-primary bg-primary/10' : 'border-border'} ${fieldState.error ? 'border-destructive' : ''}`}
                                             >
                                             <input {...getInputProps()} />
                                             {form.getValues("file") ? (
@@ -180,7 +180,7 @@ export function ResumeAnalyzerForm() {
                                                     <FileCheck2 className="mx-auto h-12 w-12 text-green-500"/>
                                                     <p className="mt-2 font-semibold text-foreground">{form.getValues("file")?.name}</p>
                                                     <p className="text-xs text-muted-foreground">Click or drag another file to replace</p>
-                                                    <Button variant="ghost" size="sm" className="mt-2 text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); form.setValue("file", undefined, { shouldValidate: true }); }}>
+                                                    <Button variant="ghost" size="sm" className="mt-2 text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); form.setValue("file", undefined); }}>
                                                         <X className="mr-2 h-4 w-4"/> Remove
                                                     </Button>
                                                 </div>
@@ -222,6 +222,7 @@ export function ResumeAnalyzerForm() {
                                         placeholder="Paste the full text content of your resume here..."
                                         className="min-h-[300px] resize-y"
                                         {...field}
+                                        disabled={activeTab !== 'text-input'}
                                     />
                                     </FormControl>
                                     <FormMessage />

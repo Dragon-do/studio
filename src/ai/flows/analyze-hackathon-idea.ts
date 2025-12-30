@@ -16,6 +16,7 @@ import mammoth from 'mammoth';
 const AnalyzeHackathonIdeaInputSchema = z.object({
   ideaText: z
     .string()
+    .optional()
     .describe('The text of the hackathon idea or a description of the PPT.'),
   fileDataUri: z.string().optional().describe("A PPTX file of the presentation, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
   hackathonTheme: z.string().optional().describe('The theme or rules of the hackathon.'),
@@ -92,7 +93,7 @@ const analyzeHackathonIdeaFlow = ai.defineFlow(
     outputSchema: PptAnalysisOutputSchema,
   },
   async (input) => {
-    let content = input.ideaText;
+    let content = input.ideaText || '';
 
     if (input.fileDataUri) {
       try {

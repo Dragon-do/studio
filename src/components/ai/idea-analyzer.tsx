@@ -46,8 +46,6 @@ import {
   Info,
   CheckCircle,
 } from "lucide-react";
-import { Progress } from "@/components/ui/progress";
-
 
 const formSchema = z.object({
   ideaText: z.string().optional(),
@@ -76,7 +74,7 @@ export function IdeaAnalyzer() {
   const onDrop = (acceptedFiles: File[]) => {
     const file = acceptedFiles[0];
     if (file && (file.type === "application/vnd.openxmlformats-officedocument.presentationml.presentation" || file.name.endsWith('.pptx'))) {
-      form.setValue("file", file);
+      form.setValue("file", file, { shouldValidate: true });
       form.clearErrors("file");
     } else {
       form.setError("file", { type: "manual", message: "Invalid file type. Please upload a .pptx file."});
@@ -113,7 +111,7 @@ export function IdeaAnalyzer() {
     const ideaText = data.ideaText || '';
     const file = data.file;
 
-    if (isTextMode && ideaText.length < 50) {
+    if (isTextMode && ideaText.trim().length < 50) {
         form.setError("ideaText", { message: "Please provide a description of at least 50 characters." });
         setIsLoading(false);
         return;
@@ -125,20 +123,18 @@ export function IdeaAnalyzer() {
         return;
     }
 
-
     try {
       let requestBody: AnalyzeHackathonIdeaInput = {
-        ideaText: ideaText,
+        ideaText: isTextMode ? ideaText : undefined,
         hackathonTheme: data.hackathonTheme,
       };
 
       if (!isTextMode && file) {
         const fileDataUri = await fileToBase64(file);
-        requestBody.ideaText = 'See attached presentation.'; // Placeholder text
         requestBody.fileDataUri = fileDataUri;
       }
       
-      const response = await fetch('/api/genkit/analyzeHackathonIdea', {
+      const response = await fetch('/api/genkit/analyzeHackathonIdeaFlow', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(requestBody),
@@ -207,6 +203,7 @@ export function IdeaAnalyzer() {
                                     placeholder="For best results, paste all text from your presentation slides here. The more detail, the better the analysis."
                                     className="min-h-[200px] resize-y"
                                     {...field}
+                                    disabled={activeTab !== 'text-input'}
                                 />
                                 </FormControl>
                                 <FormMessage />
@@ -233,8 +230,8 @@ export function IdeaAnalyzer() {
                                     <FormLabel>Presentation File</FormLabel>
                                     <FormControl>
                                         <div
-                                            {...getRootProps()}
-                                            className={`flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg cursor-pointer transition-colors ${isDragActive ? 'border-primary bg-primary/10' : 'border-border'} ${fieldState.error ? 'border-destructive' : ''}`}
+                                            {...getRootProps({disabled: activeTab !== 'ppt-upload'})}
+                                            className={`flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg transition-colors ${activeTab !== 'ppt-upload' ? 'bg-muted/50 cursor-not-allowed' : 'cursor-pointer'} ${isDragActive ? 'border-primary bg-primary/10' : 'border-border'} ${fieldState.error ? 'border-destructive' : ''}`}
                                             >
                                             <input {...getInputProps()} />
                                             {form.getValues("file") ? (
@@ -242,7 +239,7 @@ export function IdeaAnalyzer() {
                                                     <FileCheck2 className="mx-auto h-12 w-12 text-green-500"/>
                                                     <p className="mt-2 font-semibold text-foreground">{form.getValues("file")?.name}</p>
                                                     <p className="text-xs text-muted-foreground">Click or drag another file to replace</p>
-                                                    <Button variant="ghost" size="sm" className="mt-2 text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); form.setValue("file", undefined, { shouldValidate: true }); }}>
+                                                    <Button variant="ghost" size="sm" className="mt-2 text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); form.setValue("file", undefined); }}>
                                                         <X className="mr-2 h-4 w-4"/> Remove
                                                     </Button>
                                                 </div>
