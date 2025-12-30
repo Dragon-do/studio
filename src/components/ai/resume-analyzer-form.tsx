@@ -5,7 +5,7 @@ import { useForm, SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useDropzone } from "react-dropzone";
-import { ResumeAnalysisOutput } from "@/ai/flows/improve-resume-with-ai";
+import { ImproveResumeWithAIInput, ResumeAnalysisOutput } from "@/ai/flows/improve-resume-with-ai";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,47 +13,38 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Loader2, CheckCircle, Flame, ShieldCheck, Target, Lightbulb, DraftingCompass, FileUp, X, FileCheck2, FileText, Bot, Trophy, Info, AlertTriangle, Zap, Puzzle, Users, Star, GraduationCap, Briefcase, Sparkles } from "lucide-react";
+import { Loader2, CheckCircle, Flame, ShieldCheck, Target, Lightbulb, DraftingCompass, FileUp, X, FileCheck2, Bot, Trophy, Info, AlertTriangle, Zap, Puzzle, Users, Star, GraduationCap, Briefcase, Sparkles } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Progress } from "@/components/ui/progress";
 
-const textFormSchema = z.object({
-  resumeText: z.string().min(100, {
-    message: "Please paste your full resume text of at least 100 characters.",
-  }),
-});
-
-const fileFormSchema = z.object({
-  file: z.instanceof(File).refine(file => file !== null, "Please upload a file."),
+const formSchema = z.object({
+  resumeText: z.string().optional(),
+  file: z.instanceof(File).optional(),
+}).refine(data => !!data.resumeText || !!data.file, {
+  message: "Please either paste your resume text or upload a file.",
+  path: ["resumeText"], 
 });
 
 
-type TextFormValues = z.infer<typeof textFormSchema>;
-type FileFormValues = z.infer<typeof fileFormSchema>;
+type FormValues = z.infer<typeof formSchema>;
 
 export function ResumeAnalyzerForm() {
   const [analysis, setAnalysis] = useState<ResumeAnalysisOutput | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState("file-upload");
   const { toast } = useToast();
 
-  const textForm = useForm<TextFormValues>({
-    resolver: zodResolver(textFormSchema),
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
     defaultValues: { resumeText: "" },
-  });
-
-  const fileForm = useForm<FileFormValues>({
-    resolver: zodResolver(fileFormSchema),
-    defaultValues: { file: undefined },
   });
 
   const onDrop = (acceptedFiles: File[]) => {
     const file = acceptedFiles[0];
     if (file) {
-      fileForm.setValue("file", file);
-      fileForm.clearErrors("file");
+      form.setValue("file", file);
+      form.clearErrors("file");
     } else {
-      fileForm.setError("file", { type: "manual", message: "Invalid file. Please upload a PDF or DOCX file."});
+      form.setError("file", { type: "manual", message: "Invalid file. Please upload a PDF or DOCX file."});
       toast({
         title: "Invalid File Type",
         description: "Please upload a .pdf, .doc, or .docx file.",
@@ -72,82 +63,68 @@ export function ResumeAnalyzerForm() {
     multiple: false,
   });
 
-  const handleTextSubmit: SubmitHandler<TextFormValues> = async (data) => {
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = error => reject(error);
+    });
+  }
+
+  const handleSubmit: SubmitHandler<FormValues> = async (data) => {
     setIsLoading(true);
     setAnalysis(null);
+    
+    const isTextMode = activeTab === 'text-input';
+    const resumeText = data.resumeText || '';
+    const file = data.file;
+
+    if (isTextMode && resumeText.length < 100) {
+        form.setError("resumeText", { message: "Please paste your full resume text of at least 100 characters." });
+        setIsLoading(false);
+        return;
+    }
+
+    if (!isTextMode && !file) {
+        form.setError("file", { message: "Please upload a resume file." });
+        setIsLoading(false);
+        return;
+    }
+
     try {
-      const response = await fetch('/api/genkit/improveResumeWithAI', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      const result = await response.json();
-      setAnalysis(result);
-    } catch (error) {
+        let requestBody: ImproveResumeWithAIInput = {
+            resumeText: isTextMode ? resumeText : undefined,
+        };
+
+        if (!isTextMode && file) {
+            const fileDataUri = await fileToBase64(file);
+            requestBody.fileDataUri = fileDataUri;
+        }
+
+        const response = await fetch('/api/genkit/improveResumeWithAI', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestBody),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        }
+
+        const result = await response.json();
+        setAnalysis(result);
+
+    } catch (error: any) {
       console.error("Error analyzing resume:", error);
       toast({
         title: "Analysis Failed",
-        description: "There was an error analyzing your resume. Please try again.",
+        description: error.message || "There was an error analyzing your resume. Please try again.",
         variant: "destructive",
       });
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const handleFileSubmit: SubmitHandler<FileFormValues> = async (data) => {
-    if (!data.file) {
-      toast({ title: "No file selected", description: "Please upload a resume file.", variant: "destructive" });
-      return;
-    }
-    setIsLoading(true);
-    setAnalysis(null);
-    setUploadProgress(0);
-
-    try {
-      const progressInterval = setInterval(() => {
-        setUploadProgress(prev => (prev ?? 0) < 95 ? (prev ?? 0) + 10 : 95);
-      }, 200);
-
-      const arrayBuffer = await data.file.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-      const requestBody = {
-          fileBuffer: buffer,
-          mimeType: data.file.type,
-      }
-
-      await new Promise(resolve => setTimeout(resolve, 2500));
-      clearInterval(progressInterval);
-      setUploadProgress(100);
-
-      toast({ title: "Roast In Progress", description: "The AI is now reviewing your resume." });
-      
-      const response = await fetch('/api/genkit/analyzeResumeFile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody),
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const result = await response.json();
-      setAnalysis(result);
-
-    } catch (error) {
-      console.error("Error analyzing resume file:", error);
-      toast({
-        title: "Analysis Failed",
-        description: "There was an error processing your resume file. It might be corrupted or in an unexpected format.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-      setUploadProgress(null);
     }
   };
 
@@ -170,113 +147,98 @@ export function ResumeAnalyzerForm() {
   return (
     <div className="grid gap-8 md:grid-cols-2">
       <div className="flex flex-col gap-6">
-        <Tabs defaultValue="file-upload" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 md:w-[400px]">
-                <TabsTrigger value="file-upload">Upload Resume File</TabsTrigger>
-                <TabsTrigger value="text-input">Paste Resume Text</TabsTrigger>
-            </TabsList>
-            <TabsContent value="file-upload" className="mt-6">
-                <Card>
-                    <CardHeader>
-                    <CardTitle className="font-headline">Analyze by File</CardTitle>
-                    <CardDescription>
-                        Upload your .pdf or .docx file for the most accurate roast.
-                    </CardDescription>
-                    </CardHeader>
-                    <Form {...fileForm}>
-                    <form onSubmit={fileForm.handleSubmit(handleFileSubmit)}>
-                        <CardContent className="space-y-4">
-                        <FormField
-                            control={fileForm.control}
-                            name="file"
-                            render={({ fieldState }) => (
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleSubmit)}>
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                    <TabsList className="grid w-full grid-cols-2 md:w-[400px]">
+                        <TabsTrigger value="file-upload">Upload Resume File</TabsTrigger>
+                        <TabsTrigger value="text-input">Paste Resume Text</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="file-upload" className="mt-6">
+                        <Card>
+                            <CardHeader>
+                            <CardTitle className="font-headline">Analyze by File</CardTitle>
+                            <CardDescription>
+                                Upload your .pdf or .docx file for the most accurate roast.
+                            </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                            <FormField
+                                control={form.control}
+                                name="file"
+                                render={({ fieldState }) => (
+                                    <FormItem>
+                                        <FormLabel>Your Resume File</FormLabel>
+                                        <FormControl>
+                                            <div
+                                            {...getRootProps()}
+                                            className={`flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg cursor-pointer transition-colors ${isDragActive ? 'border-primary bg-primary/10' : 'border-border'} ${fieldState.error ? 'border-destructive' : ''}`}
+                                            >
+                                            <input {...getInputProps()} />
+                                            {form.getValues("file") ? (
+                                                <div className="text-center">
+                                                    <FileCheck2 className="mx-auto h-12 w-12 text-green-500"/>
+                                                    <p className="mt-2 font-semibold text-foreground">{form.getValues("file")?.name}</p>
+                                                    <p className="text-xs text-muted-foreground">Click or drag another file to replace</p>
+                                                    <Button variant="ghost" size="sm" className="mt-2 text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); form.setValue("file", undefined, { shouldValidate: true }); }}>
+                                                        <X className="mr-2 h-4 w-4"/> Remove
+                                                    </Button>
+                                                </div>
+                                            ) : (
+                                                <div className="text-center">
+                                                    <FileUp className="mx-auto h-12 w-12 text-muted-foreground"/>
+                                                    <p className="mt-2 text-sm text-muted-foreground">
+                                                        {isDragActive ? "Drop the resume here..." : "Drag & drop file, or click to select"}
+                                                    </p>
+                                                    <p className="mt-1 text-xs text-muted-foreground">PDF, DOC, DOCX up to 5MB</p>
+                                                </div>
+                                            )}
+                                            </div>
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                    <TabsContent value="text-input" className="mt-6">
+                        <Card>
+                            <CardHeader>
+                            <CardTitle className="font-headline">Analyze by Text</CardTitle>
+                            <CardDescription>
+                                Paste your resume text for a quick analysis.
+                            </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                            <FormField
+                                control={form.control}
+                                name="resumeText"
+                                render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Your Resume File</FormLabel>
+                                    <FormLabel>Your Resume Text</FormLabel>
                                     <FormControl>
-                                        <div
-                                        {...getRootProps()}
-                                        className={`flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg cursor-pointer transition-colors ${isDragActive ? 'border-primary bg-primary/10' : 'border-border'} ${fieldState.error ? 'border-destructive' : ''}`}
-                                        >
-                                        <input {...getInputProps()} />
-                                        {fileForm.getValues("file") ? (
-                                            <div className="text-center">
-                                                <FileCheck2 className="mx-auto h-12 w-12 text-green-500"/>
-                                                <p className="mt-2 font-semibold text-foreground">{fileForm.getValues("file")?.name}</p>
-                                                <p className="text-xs text-muted-foreground">Click or drag another file to replace</p>
-                                                <Button variant="ghost" size="sm" className="mt-2 text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); fileForm.setValue("file", undefined, { shouldValidate: true }); }}>
-                                                    <X className="mr-2 h-4 w-4"/> Remove
-                                                </Button>
-                                            </div>
-                                        ) : (
-                                            <div className="text-center">
-                                                <FileUp className="mx-auto h-12 w-12 text-muted-foreground"/>
-                                                <p className="mt-2 text-sm text-muted-foreground">
-                                                    {isDragActive ? "Drop the resume here..." : "Drag & drop file, or click to select"}
-                                                </p>
-                                                 <p className="mt-1 text-xs text-muted-foreground">PDF, DOC, DOCX up to 5MB</p>
-                                            </div>
-                                        )}
-                                        </div>
+                                    <Textarea
+                                        placeholder="Paste the full text content of your resume here..."
+                                        className="min-h-[300px] resize-y"
+                                        {...field}
+                                    />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
-                            )}
-                        />
-                        {uploadProgress !== null && (
-                            <div className="space-y-1">
-                                <p className="text-sm font-medium">Processing...</p>
-                                <Progress value={uploadProgress} className="w-full" />
-                            </div>
-                        )}
-                        </CardContent>
-                        <CardFooter>
-                        <Button type="submit" disabled={isLoading || !fileForm.getValues("file")}>
-                            {isLoading ? ( <> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Roasting... </> ) : ( "Roast My Resume" )}
-                        </Button>
-                        </CardFooter>
-                    </form>
-                    </Form>
-                </Card>
-            </TabsContent>
-            <TabsContent value="text-input" className="mt-6">
-                <Card>
-                    <CardHeader>
-                    <CardTitle className="font-headline">Analyze by Text</CardTitle>
-                    <CardDescription>
-                        Paste your resume text for a quick analysis.
-                    </CardDescription>
-                    </CardHeader>
-                    <Form {...textForm}>
-                    <form onSubmit={textForm.handleSubmit(handleTextSubmit)}>
-                        <CardContent>
-                        <FormField
-                            control={textForm.control}
-                            name="resumeText"
-                            render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Your Resume Text</FormLabel>
-                                <FormControl>
-                                <Textarea
-                                    placeholder="Paste the full text content of your resume here..."
-                                    className="min-h-[300px] resize-y"
-                                    {...field}
-                                />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                            )}
-                        />
-                        </CardContent>
-                        <CardFooter>
-                        <Button type="submit" disabled={isLoading}>
-                            {isLoading ? ( <> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Roasting... </> ) : ( "Roast My Resume" )}
-                        </Button>
-                        </CardFooter>
-                    </form>
-                    </Form>
-                </Card>
-            </TabsContent>
-        </Tabs>
+                                )}
+                            />
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                </Tabs>
+                <CardFooter>
+                    <Button type="submit" disabled={isLoading}>
+                        {isLoading ? ( <> <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Roasting... </> ) : ( "Roast My Resume" )}
+                    </Button>
+                </CardFooter>
+            </form>
+        </Form>
       </div>
       
       <div className="space-y-4">

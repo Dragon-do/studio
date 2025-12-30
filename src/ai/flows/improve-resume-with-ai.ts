@@ -3,8 +3,7 @@
 /**
  * @fileOverview An AI agent that analyzes a resume and provides suggestions for improvement.
  *
- * - improveResumeWithAI - A function that handles the resume improvement process from text.
- * - analyzeResumeFile - A function that handles the resume improvement process from a file.
+ * - improveResumeWithAI - A function that handles the resume improvement process from text or a file.
  * - ImproveResumeWithAIInput - The input type for the improveResumeWithAI function.
  * - ResumeAnalysisOutput - The return type for the analysis functions.
  */
@@ -13,21 +12,13 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import mammoth from 'mammoth';
 import pdf from 'pdf-parse';
-import { Readable } from 'stream';
 
+// Unified input schema that accepts either text or a file as a data URI.
 const ImproveResumeWithAIInputSchema = z.object({
-  resumeText: z
-    .string()
-    .describe('The text content of the resume to be analyzed.'),
+  resumeText: z.string().optional().describe('The text content of the resume to be analyzed.'),
+  fileDataUri: z.string().optional().describe("A resume file (PDF, DOCX), as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
 });
 export type ImproveResumeWithAIInput = z.infer<typeof ImproveResumeWithAIInputSchema>;
-
-// Schema for resume file analysis (input is file buffer and type)
-const AnalyzeResumeFileInputSchema = z.object({
-    fileBuffer: z.instanceof(Buffer).describe('The resume file as a Buffer.'),
-    mimeType: z.string().describe('The MIME type of the file (e.g., application/pdf).'),
-});
-export type AnalyzeResumeFileInput = z.infer<typeof AnalyzeResumeFileInputSchema>;
 
 
 const ResumeAnalysisOutputSchema = z.object({
@@ -56,61 +47,10 @@ export async function improveResumeWithAI(input: ImproveResumeWithAIInput): Prom
   return improveResumeWithAIFlow(input);
 }
 
-/**
- * Analyzes a resume from a file buffer.
- * This is a SIMULATED flow. In a real environment, the buffer would come
- * from a file uploaded to a server, not directly from the client.
- */
-export async function analyzeResumeFile(input: AnalyzeResumeFileInput): Promise<ResumeAnalysisOutput> {
-    let resumeText = '';
-    try {
-        if (input.mimeType === 'application/pdf') {
-            // pdf-parse expects a Buffer
-            const data = await pdf(input.fileBuffer);
-            resumeText = data.text;
-        } else if (input.mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
-            // mammoth.js can work with a buffer
-            const { value } = await mammoth.extractRawText({ buffer: input.fileBuffer });
-            resumeText = value;
-        } else {
-            throw new Error(`Unsupported file type: ${input.mimeType}`);
-        }
-
-        if (!resumeText.trim()) {
-            throw new Error('Could not extract any text from the document. It might be empty or scanned as an image.');
-        }
-
-        return improveResumeWithAIFlow({ resumeText });
-
-    } catch (error: any) {
-        console.error("Error parsing resume file:", error);
-        // Create a user-friendly error response
-        return {
-            overallScore: 0,
-            firstImpression: "File Parsing Failed",
-            strengths: "N/A",
-            weakSections: "The uploaded file could not be processed. This can happen if the file is corrupt, password-protected, or in an unsupported format. Please try again with a valid .pdf or .docx file.",
-            cringeFillerLines: "N/A",
-            missingImpactPoints: "N/A",
-            atsCompatibility: "N/A",
-            sectionFeedback: {
-                summary: "N/A",
-                skills: "N/A",
-                projects: "N/A",
-                experience: "N/A",
-                education: "N/A",
-            },
-            rewriteExamples: "N/A",
-            suggestedNextSteps: "N/A",
-            finalVerdict: `File parsing failed with error: ${error.message || 'Unknown error'}.`
-        };
-    }
-}
-
 
 const improveResumeWithAIPrompt = ai.definePrompt({
   name: 'improveResumeWithAIPrompt',
-  input: {schema: ImproveResumeWithAIInputSchema},
+  input: {schema: z.object({ resumeText: z.string() })},
   output: {schema: ResumeAnalysisOutputSchema},
   prompt: `You are an expert resume reviewer for tech roles, known for your brutally honest but incredibly helpful "roasts." Analyze the provided resume text and provide a structured evaluation based on the requested format.
 
@@ -129,8 +69,39 @@ const improveResumeWithAIFlow = ai.defineFlow(
     inputSchema: ImproveResumeWithAIInputSchema,
     outputSchema: ResumeAnalysisOutputSchema,
   },
-  async input => {
-    const {output} = await improveResumeWithAIPrompt(input);
+  async (input) => {
+    let resumeText = input.resumeText || '';
+
+    if (input.fileDataUri) {
+        try {
+            const [metadata, base64Data] = input.fileDataUri.split(';base64,');
+            if (!metadata || !base64Data) {
+                throw new Error('Invalid Data URI format.');
+            }
+            const mimeType = metadata.split(':')[1];
+            const buffer = Buffer.from(base64Data, 'base64');
+            
+            if (mimeType === 'application/pdf') {
+                const data = await pdf(buffer);
+                resumeText = data.text;
+            } else if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+                const { value } = await mammoth.extractRawText({ buffer });
+                resumeText = value;
+            } else {
+                throw new Error(`Unsupported file type: ${mimeType}. Please upload a PDF or DOCX file.`);
+            }
+
+        } catch (error: any) {
+            console.error("Error parsing resume file:", error);
+            throw new Error(`Failed to process the uploaded file. It may be corrupt or in an unsupported format. Error: ${error.message}`);
+        }
+    }
+    
+    if (!resumeText || resumeText.trim().length < 100) {
+        throw new Error('Not enough text to analyze. Please provide a complete resume.');
+    }
+
+    const {output} = await improveResumeWithAIPrompt({ resumeText });
     return output!;
   }
 );

@@ -7,7 +7,4 @@ import '@/ai/flows/improve-resume-with-ai';
 import '@/ai/flows/scrape-hackathons';
 
 
-export const {GET, POST} = defineNextjsHandler({
-  ...genkit,
-  plugins: [],
-});
+export const {GET, POST} = defineNextjsHandler();

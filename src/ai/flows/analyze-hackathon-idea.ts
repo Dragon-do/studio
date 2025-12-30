@@ -3,10 +3,8 @@
 /**
  * @fileOverview Analyzes a hackathon idea from text or a PPT to provide feedback and suggestions.
  *
- * - analyzeHackathonIdea - A function that handles the analysis process from text.
+ * - analyzeHackathonIdea - A function that handles the analysis process from text or a file.
  * - AnalyzeHackathonIdeaInput - The input type for the analyzeHackathonIdea function.
- * - analyzePpt - A function that handles analysis from a PPT file.
- * - AnalyzePptInput - The input type for the analyzePpt function.
  * - PptAnalysisOutput - The return type for the analysis functions.
  */
 
@@ -14,27 +12,18 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 import mammoth from 'mammoth';
 
-
-// Schema for simple text-based analysis
+// This input schema can handle both raw text and a file passed as a data URI.
 const AnalyzeHackathonIdeaInputSchema = z.object({
   ideaText: z
     .string()
     .describe('The text of the hackathon idea or a description of the PPT.'),
+  fileDataUri: z.string().optional().describe("A PPTX file of the presentation, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."),
   hackathonTheme: z.string().optional().describe('The theme or rules of the hackathon.'),
 });
 export type AnalyzeHackathonIdeaInput = z.infer<
   typeof AnalyzeHackathonIdeaInputSchema
 >;
 
-// Schema for PPT-based analysis (input is file path)
-const AnalyzePptInputSchema = z.object({
-  filePath: z.string().describe('The path to the PPTX file in storage.'),
-  hackathonTheme: z.string().optional().describe('The theme or rules of the hackathon.'),
-});
-export type AnalyzePptInput = z.infer<typeof AnalyzePptInputSchema>;
-
-
-// Unified output schema for both text and PPT analysis
 const PptAnalysisOutputSchema = z.object({
   score: z.number().describe('Overall score for the hackathon idea (0-100).'),
   winProbabilityExplanation: z
@@ -45,7 +34,6 @@ const PptAnalysisOutputSchema = z.object({
   redFlags: z.string().describe('Major red flags in the idea or presentation.'),
   missingSections: z
     .string()
-
     .describe('Important sections missing from the presentation.'),
   judgeFeedback: z.string().describe('Prediction of what judges will likely think.'),
   pptImprovements: z
@@ -57,6 +45,13 @@ const PptAnalysisOutputSchema = z.object({
 export type PptAnalysisOutput = z.infer<
   typeof PptAnalysisOutputSchema
 >;
+
+export async function analyzeHackathonIdea(
+  input: AnalyzeHackathonIdeaInput
+): Promise<PptAnalysisOutput> {
+  return analyzeHackathonIdeaFlow(input);
+}
+
 
 const analysisPrompt = ai.definePrompt({
   name: 'hackathonPptAnalysisPrompt',
@@ -89,83 +84,40 @@ const analysisPrompt = ai.definePrompt({
   `,
 });
 
-/**
- * Flow for analyzing a simple text idea.
- */
-export async function analyzeHackathonIdea(
-  input: AnalyzeHackathonIdeaInput
-): Promise<PptAnalysisOutput> {
-  const {output} = await analysisPrompt({
-    pptContent: input.ideaText,
-    hackathonTheme: input.hackathonTheme,
-  });
-  return output!;
-}
 
+const analyzeHackathonIdeaFlow = ai.defineFlow(
+  {
+    name: 'analyzeHackathonIdeaFlow',
+    inputSchema: AnalyzeHackathonIdeaInputSchema,
+    outputSchema: PptAnalysisOutputSchema,
+  },
+  async (input) => {
+    let content = input.ideaText;
 
-/**
- * Flow for analyzing an uploaded PPTX file.
- * This function simulates running on a backend (e.g., Firebase Cloud Function)
- * where it can access the file system. The 'filePath' would point to a
- * file downloaded from Firebase Storage.
- */
-export async function analyzePpt(
-  input: AnalyzePptInput
-): Promise<PptAnalysisOutput> {
-  // In a real production environment, you would first download the PPTX file
-  // from Firebase Storage to a temporary location on the server running this flow.
-  // The `input.filePath` would be the storage path, which you'd use with the
-  // Firebase Admin SDK to get a readable stream or download it.
-  
-  // This is a simulated environment. The file path from the browser cannot be
-  // accessed directly on the server. We will use `mammoth` to attempt parsing,
-  // but it will fail because the path is not real. This demonstrates the
-  // backend logic is in place.
-  try {
-    const { value: textContent } = await mammoth.extractRawText({ path: input.filePath });
+    if (input.fileDataUri) {
+      try {
+        const base64Data = input.fileDataUri.split(';base64,').pop();
+        if (!base64Data) {
+            throw new Error('Invalid Data URI format for PPTX file.');
+        }
+        const buffer = Buffer.from(base64Data, 'base64');
+        const { value: textContent } = await mammoth.extractRawText({ buffer });
+        content = textContent;
+      } catch (error: any) {
+         console.error('Error parsing PPTX file with mammoth:', error);
+         throw new Error(`Failed to parse PPTX file. Please ensure it's a valid, unencrypted .pptx file. Error: ${error.message}`);
+      }
+    }
     
-    if (!textContent) {
-      throw new Error('Could not extract text from the presentation file.');
+    if (!content || content.trim().length < 50) {
+        throw new Error('Not enough content to analyze. Please provide a more detailed description or a valid presentation file.');
     }
 
     const {output} = await analysisPrompt({
-      pptContent: textContent,
+      pptContent: content,
       hackathonTheme: input.hackathonTheme,
     });
-
+    
     return output!;
-  } catch (error: any) {
-    console.error('Error parsing PPTX file with mammoth:', error);
-    
-    // Create a user-friendly error if parsing fails in the simulated environment
-    // This specific error check handles the case where the file doesn't exist at the given path
-    if (error.code === 'ENOENT') {
-        return {
-            score: 0,
-            winProbabilityExplanation: "The backend process for analyzing PPTX files is correctly set up using the 'mammoth' library. However, in this simulated environment, the server-side flow cannot access the local file path from your browser. In a deployed application with file storage, this would work as expected.",
-            strengths: "N/A",
-            weaknesses: "N/A",
-            redFlags: "Backend Simulation: Cannot access browser file path on the server.",
-            missingSections: "N/A",
-            judgeFeedback: "N/A",
-            pptImprovements: "N/A",
-            ideaImprovements: "N/A",
-            finalVerdict: "The analysis could not be completed. This is an expected simulation outcome. The backend is configured to parse the file upon deployment."
-        };
-    }
-    
-    // Handle other potential parsing errors
-    return {
-      score: 0,
-      winProbabilityExplanation: `An unexpected error occurred during file parsing: ${error.message || 'Unknown error'}. Please ensure the file is a valid .pptx file and is not corrupted.`,
-      strengths: "N/A",
-      weaknesses: "N/A",
-      redFlags: "File parsing failed.",
-      missingSections: "N/A",
-      judgeFeedback: "N/A",
-      pptImprovements: "N/A",
-      ideaImprovements: "N/A",
-      finalVerdict: "Unable to analyze due to a file processing error. Please try again with a different file."
-    };
   }
-}
+);
