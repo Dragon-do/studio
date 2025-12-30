@@ -50,12 +50,12 @@ export async function improveResumeWithAI(input: ImproveResumeWithAIInput): Prom
 
 const improveResumeWithAIPrompt = ai.definePrompt({
   name: 'improveResumeWithAIPrompt',
-  input: {schema: z.object({ resumeText: z.string() })},
+  input: {schema: z.object({ resumeContent: z.string() })},
   output: {schema: ResumeAnalysisOutputSchema},
   prompt: `You are an expert resume reviewer for tech roles, known for your brutally honest but incredibly helpful "roasts." Analyze the provided resume text and provide a structured evaluation based on the requested format.
 
   Resume Text:
-  {{{resumeText}}}
+  {{{resumeContent}}}
 
   Your analysis must be direct, professional, and actionable. Do not sugarcoat, but ensure every piece of criticism is constructive. Evaluate the resume's effectiveness for getting past both automated screeners (ATS) and human recruiters.
 
@@ -70,7 +70,7 @@ const improveResumeWithAIFlow = ai.defineFlow(
     outputSchema: ResumeAnalysisOutputSchema,
   },
   async (input) => {
-    let resumeText = input.resumeText || '';
+    let resumeContent = input.resumeText || '';
 
     if (input.fileDataUri) {
         try {
@@ -83,10 +83,10 @@ const improveResumeWithAIFlow = ai.defineFlow(
             
             if (mimeType === 'application/pdf') {
                 const data = await pdf(buffer);
-                resumeText = data.text;
-            } else if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+                resumeContent = data.text;
+            } else if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || mimeType === 'application/msword') {
                 const { value } = await mammoth.extractRawText({ buffer });
-                resumeText = value;
+                resumeContent = value;
             } else {
                 throw new Error(`Unsupported file type: ${mimeType}. Please upload a PDF or DOCX file.`);
             }
@@ -97,11 +97,11 @@ const improveResumeWithAIFlow = ai.defineFlow(
         }
     }
     
-    if (!resumeText || resumeText.trim().length < 100) {
+    if (!resumeContent || resumeContent.trim().length < 100) {
         throw new Error('Not enough text to analyze. Please provide a complete resume.');
     }
 
-    const {output} = await improveResumeWithAIPrompt({ resumeText });
+    const {output} = await improveResumeWithAIPrompt({ resumeContent });
     return output!;
   }
 );

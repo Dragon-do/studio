@@ -93,11 +93,11 @@ export function ResumeAnalyzerForm() {
     }
 
     try {
-        let requestBody: ImproveResumeWithAIInput = {
-            resumeText: isTextMode ? resumeText : undefined,
-        };
+        let requestBody: ImproveResumeWithAIInput = {};
 
-        if (!isTextMode && file) {
+        if (isTextMode) {
+          requestBody.resumeText = resumeText;
+        } else if (file) {
             const fileDataUri = await fileToBase64(file);
             requestBody.fileDataUri = fileDataUri;
         }
@@ -266,7 +266,7 @@ export function ResumeAnalyzerForm() {
                             <span className="text-center text-4xl font-bold text-foreground">{analysis.overallScore}</span>
                         </div>
                     </div>
-                     <CardDescription className="italic">&quot;{analysis.firstImpression}&quot;</CardDescription>
+                     <CardDescription className="italic">"{analysis.firstImpression}"</CardDescription>
                 </CardHeader>
             </Card>
 
