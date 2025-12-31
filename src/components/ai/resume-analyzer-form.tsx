@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useDropzone } from "react-dropzone";
 import { ImproveResumeWithAIInput, ResumeAnalysisOutput } from "@/ai/flows/improve-resume-with-ai";
+import { improveResumeWithAI } from "@/ai/flows/improve-resume-with-ai";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -102,19 +103,13 @@ export function ResumeAnalyzerForm() {
             requestBody.fileDataUri = fileDataUri;
         }
 
-        const response = await fetch('/api/genkit/improveResumeWithAIFlow', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(requestBody),
-        });
+        const result = await improveResumeWithAI(requestBody);
 
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        if (result.success && result.data) {
+          setAnalysis(result.data);
+        } else {
+          throw new Error(result.error || "Analysis failed for an unknown reason.");
         }
-
-        const result = await response.json();
-        setAnalysis(result);
 
     } catch (error: any) {
       console.error("Error analyzing resume:", error);

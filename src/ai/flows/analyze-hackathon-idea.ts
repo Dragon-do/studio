@@ -49,8 +49,14 @@ export type PptAnalysisOutput = z.infer<
 
 export async function analyzeHackathonIdea(
   input: AnalyzeHackathonIdeaInput
-): Promise<PptAnalysisOutput> {
-  return analyzeHackathonIdeaFlow(input);
+): Promise<{ success: boolean; data?: PptAnalysisOutput, error?: string; }> {
+  try {
+    const result = await analyzeHackathonIdeaFlow(input);
+    return { success: true, data: result };
+  } catch (error: any) {
+    console.error('Error in analyzeHackathonIdea flow:', error);
+    return { success: false, error: error.message || 'An unexpected error occurred during analysis.' };
+  }
 }
 
 
@@ -119,6 +125,9 @@ const analyzeHackathonIdeaFlow = ai.defineFlow(
       hackathonTheme: input.hackathonTheme,
     });
     
-    return output!;
+    if (!output) {
+      throw new Error('The AI model failed to produce an analysis. Please try again.');
+    }
+    return output;
   }
 );

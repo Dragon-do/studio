@@ -46,6 +46,7 @@ import {
   Info,
   CheckCircle,
 } from "lucide-react";
+import { analyzeHackathonIdea } from "@/ai/flows/analyze-hackathon-idea";
 
 const formSchema = z.object({
   ideaText: z.string().optional(),
@@ -125,27 +126,24 @@ export function IdeaAnalyzer() {
 
     try {
       let requestBody: AnalyzeHackathonIdeaInput = {
-        ideaText: isTextMode ? ideaText : undefined,
         hackathonTheme: data.hackathonTheme,
       };
 
       if (!isTextMode && file) {
         const fileDataUri = await fileToBase64(file);
         requestBody.fileDataUri = fileDataUri;
+      } else {
+        requestBody.ideaText = ideaText;
       }
       
-      const response = await fetch('/api/genkit/analyzeHackathonIdeaFlow', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody),
-      });
+      const result = await analyzeHackathonIdea(requestBody);
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+      if (result.success && result.data) {
+        setAnalysis(result.data);
+      } else {
+        throw new Error(result.error || "Analysis failed for an unknown reason.");
       }
-      const result = await response.json();
-      setAnalysis(result);
+
     } catch (error: any) {
       console.error("Error analyzing idea:", error);
       toast({

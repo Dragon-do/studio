@@ -43,8 +43,14 @@ const ResumeAnalysisOutputSchema = z.object({
 
 export type ResumeAnalysisOutput = z.infer<typeof ResumeAnalysisOutputSchema>;
 
-export async function improveResumeWithAI(input: ImproveResumeWithAIInput): Promise<ResumeAnalysisOutput> {
-  return improveResumeWithAIFlow(input);
+export async function improveResumeWithAI(input: ImproveResumeWithAIInput): Promise<{ success: boolean; data?: ResumeAnalysisOutput, error?: string; }> {
+    try {
+        const result = await improveResumeWithAIFlow(input);
+        return { success: true, data: result };
+    } catch (error: any) {
+        console.error('Error in improveResumeWithAI flow:', error);
+        return { success: false, error: error.message || 'An unexpected error occurred during analysis.' };
+    }
 }
 
 
@@ -102,6 +108,10 @@ const improveResumeWithAIFlow = ai.defineFlow(
     }
 
     const {output} = await improveResumeWithAIPrompt({ resumeContent });
-    return output!;
+    
+    if (!output) {
+      throw new Error('The AI model failed to produce an analysis. Please try again.');
+    }
+    return output;
   }
 );
